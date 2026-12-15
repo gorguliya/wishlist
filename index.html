@@ -86,7 +86,7 @@
     <header>
       <div>
         <h1>ихихихихихихи</h1>
-        <p class="subtitle">Нажми «Подарю это», чтобы никто другой не купил то же самое</p>
+        <p class="subtitle">almost christmas means it wasn't christmas!</p>
       </div>
       <div id="adminControls">
         <button class="btn-secondary" onclick="toggleLoginBox()">Я владелец</button>
@@ -234,8 +234,8 @@
         } else if (isBookedByMe) {
           actionHtml = `<button class="btn-cancel" onclick="toggleBook('${w.id}', '${w.bookedBy}')">Отменить бронь</button>`;
         } else if (isBookedByOther) {
-          actionHtml = `<button class="btn-booked" disabled>Уже кто-то дарит</button>`;
+          actionHtml = `<button class="btn-booked" disabled>нет, не это</button>`;
         } else {
-          actionHtml = `<button class="btn-book" onclick="toggleBook('${w.id}', '')">Подарю это</button>`;
+          actionHtml = `<button class="btn-book" onclick="toggleBook('${w.id}', '')">это!</button>`;
         }
 
