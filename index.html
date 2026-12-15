@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>хихихи</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: #17141d; color: #f3f1f5; min-height: 100vh; padding: 28px 20px; }
+    .container { max-width: 1050px; margin: 0 auto; }
+
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 28px; flex-wrap: wrap; gap: 14px;
+    }
+    h1 { font-size: 30px; display: flex; align-items: center; gap: 10px; }
+    .subtitle { color: #a79fb3; font-size: 15px; margin-top: 6px; }
+
+    .btn-primary {
+      background: #e86f58; color: #17141d; border: none; padding: 10px 16px;
+      border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 14px; transition: 0.2s;
+    }
+    .btn-primary:hover { background: #f07f69; }
+    .btn-secondary {
+      background: #211d29; border: 1px solid #383145; color: #cfc9d8;
+      padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 13px; transition: 0.2s;
+    }
+    .btn-secondary:hover { background: #2c2636; }
+
+    .panel {
+      background: #211d29; border: 1px solid #322c3d; padding: 20px;
+      border-radius: 14px; margin-bottom: 26px; display: none; flex-direction: column; gap: 12px;
+    }
+    .panel h3 { font-size: 17px; }
+    input {
+      width: 100%; background: #17141d; border: 1px solid #383145; color: #fff;
+      padding: 11px 14px; border-radius: 8px; font-size: 14px; outline: none;
+    }
+    input:focus { border-color: #e86f58; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 22px; }
+    .card {
+      background: #211d29; border: 1px solid #322c3d; border-radius: 14px;
+      overflow: hidden; display: flex; flex-direction: column; transition: 0.2s;
+    }
+    .card:hover { border-color: #4a4159; transform: translateY(-2px); }
+    .card img { width: 100%; height: 230px; object-fit: cover; background: #141118; }
+    .card-body { padding: 18px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .card-title { font-size: 18px; font-weight: 600; }
+    .card-desc { font-size: 14px; color: #a79fb3; line-height: 1.4; word-break: break-word; }
+    .card-actions { margin-top: auto; padding-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    /* Оформление забронированной карточки (для гостей) */
+    .card.booked img { filter: grayscale(100%) brightness(0.6); }
+    .card.booked .card-title { text-decoration: line-through; color: #8c8499; }
+
+    .btn-book {
+      background: #e86f58; color: #17141d; border: none;
+      padding: 8px 16px; border-radius: 20px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn-book:hover { background: #f07f69; }
+
+    .btn-booked {
+      background: #2e2938; color: #9c94a8; border: 1px solid #3e374a;
+      padding: 8px 14px; border-radius: 20px; font-size: 13px; cursor: default;
+    }
+    .btn-cancel {
+      background: #3a262b; color: #f28b82; border: 1px solid #5c3740;
+      padding: 8px 14px; border-radius: 20px; font-size: 13px; cursor: pointer;
+    }
+    .btn-link {
+      background: #2b2635; color: #e2dce8; text-decoration: none; border: 1px solid #3d364a;
+      padding: 8px 14px; border-radius: 20px; font-size: 13px; display: inline-block;
+    }
+    .btn-link:hover { background: #363042; }
+
+    .btn-delete {
+      background: #3a262b; color: #f28b82; border: 1px solid #5c3740;
+      padding: 8px 14px; border-radius: 20px; font-size: 13px; cursor: pointer; margin-left: auto;
+    }
+    .empty { color: #8c8499; font-size: 15px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>ихихихихихихи</h1>
+        <p class="subtitle">Нажми «Подарю это», чтобы никто другой не купил то же самое</p>
+      </div>
+      <div id="adminControls">
+        <button class="btn-secondary" onclick="toggleLoginBox()">Я владелец</button>
+      </div>
+    </header>
+
+    <!-- Форма входа для вас -->
+    <div class="panel" id="loginPanel">
+      <h3>Вход для управления списком</h3>
+      <input type="email" id="adminEmail" placeholder="Email" />
+      <input type="password" id="adminPass" placeholder="Пароль" />
+      <div style="display:flex; gap:10px;">
+        <button class="btn-primary" onclick="loginAdmin()">Войти</button>
+        <button class="btn-secondary" onclick="toggleLoginBox()">Отмена</button>
+      </div>
+    </div>
+
+    <!-- Панель добавления подарка (видна только вам) -->
+    <div class="panel" id="addPanel">
+      <h3>Добавить новое желание</h3>
+      <input type="text" id="wishTitle" placeholder="Название подарка (например: 3D-конструктор)" />
+      <input type="text" id="wishDesc" placeholder="Комментарий, цвет или размер" />
+      <input type="url" id="wishLink" placeholder="Ссылка на магазин (необязательно)" />
+      <input type="url" id="wishImg" placeholder="Ссылка на картинку URL (необязательно)" />
+      <button class="btn-primary" onclick="addWish()">Добавить в вишлист</button>
+    </div>
+
+    <div class="grid" id="wishesGrid">
+      <p class="empty">Загрузка списка...</p>
+    </div>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script src="https://gstatic.com"></script>
+  <script src="https://gstatic.com"></script>
+  <script src="https://gstatic.com"></script>
+
+  <script>
+    // ВСТАВЬТЕ СЮДА СВОИ КЛЮЧИ ИЗ FIREBASE
+    const firebaseConfig = {
+      apiKey: "ВАШ_API_KEY",
+      authDomain: "ВАШ_PROJECT_https://firebaseapp.com",
+      projectId: "ВАШ_PROJECT_ID",
+      storageBucket: "ВАШ_PROJECT_https://appspot.com",
+      messagingSenderId: "ВАШ_SENDER_ID",
+      appId: "ВАШ_APP_ID"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+
+    // Уникальный ID гостя в браузере (чтобы друг мог отменить только свою бронь)
+    let guestId = localStorage.getItem('wishlist_guest_id');
+    if (!guestId) {
+      guestId = 'guest_' + Math.random().toString(36).substring(2) + Date.now();
+      localStorage.setItem('wishlist_guest_id', guestId);
+    }
+
+    let isAdmin = false;
+    let wishes = [];
+
+    auth.onAuthStateChanged(user => {
+      isAdmin = Boolean(user);
+      document.getElementById('loginPanel').style.display = 'none';
+      document.getElementById('addPanel').style.display = isAdmin ? 'flex' : 'none';
+      document.getElementById('adminControls').innerHTML = isAdmin
+        ? `<button class="btn-secondary" onclick="auth.signOut()">Выйти из режима владельца</button>`
+        : `<button class="btn-secondary" onclick="toggleLoginBox()">Я владелец</button>`;
+      render();
+    });
+
+    db.collection('wishes').orderBy('createdAt', 'desc').onSnapshot(snap => {
+      wishes = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      render();
+    });
+
+    function toggleLoginBox() {
+      const box = document.getElementById('loginPanel');
+      box.style.display = box.style.display === 'flex' ? 'none' : 'flex';
+    }
+
+    async function loginAdmin() {
+      const email = document.getElementById('adminEmail').value.trim();
+      const pass = document.getElementById('adminPass').value;
+      try {
+        await auth.signInWithEmailAndPassword(email, pass);
+      } catch (e) {
+        alert('Неверный логин или пароль: ' + e.message);
+      }
+    }
+
+    async function addWish() {
+      if (!isAdmin) return;
+      const title = document.getElementById('wishTitle').value.trim();
+      const desc = document.getElementById('wishDesc').value.trim();
+      const link = document.getElementById('wishLink').value.trim();
+      const img = document.getElementById('wishImg').value.trim() || 'https://placehold.co';
+
+      if (!title) return alert('Введите название подарка');
+
+      await db.collection('wishes').add({
+        title, desc, link, img,
+        bookedBy: null,
+        createdAt: Date.now()
+      });
+
+      document.getElementById('wishTitle').value = '';
+      document.getElementById('wishDesc').value = '';
+      document.getElementById('wishLink').value = '';
+      document.getElementById('wishImg').value = '';
+    }
+
+    async function toggleBook(wishId, currentBookedBy) {
+      if (isAdmin) return;
+      if (currentBookedBy === guestId) {
+        await db.collection('wishes').doc(wishId).update({ bookedBy: null });
+      } else if (!currentBookedBy) {
+        await db.collection('wishes').doc(wishId).update({ bookedBy: guestId });
+      }
+    }
+
+    async function deleteWish(id) {
+      if (confirm('Удалить этот подарок из списка?')) {
+        await db.collection('wishes').doc(id).delete();
+      }
+    }
+
+    function render() {
+      const grid = document.getElementById('wishesGrid');
+      if (wishes.length === 0) {
+        grid.innerHTML = '<p class="empty">В вишлисте пока пусто.</p>';
+        return;
+      }
+
+      grid.innerHTML = wishes.map(w => {
+        const isBookedByMe = !isAdmin && w.bookedBy === guestId;
+        const isBookedByOther = !isAdmin && w.bookedBy && !isBookedByMe;
+        // Владелец не видит статус бронирования, чтобы не портить сюрприз
+        const showAsBooked = !isAdmin && Boolean(w.bookedBy);
+
+        let actionHtml = '';
+        if (isAdmin) {
+          actionHtml = `<button class="btn-delete" onclick="deleteWish('${w.id}')">Удалить</button>`;
+        } else if (isBookedByMe) {
+          actionHtml = `<button class="btn-cancel" onclick="toggleBook('${w.id}', '${w.bookedBy}')">Отменить бронь</button>`;
+        } else if (isBookedByOther) {
+          actionHtml = `<button class="btn-booked" disabled>Уже кто-то дарит</button>`;
+        } else {
+          actionHtml = `<button class="btn-book" onclick="toggleBook('${w.id}', '')">Подарю это</button>`;
+        }
+
