@@ -119,27 +119,26 @@
     </div>
   </div>
 
-  <!-- Firebase SDK -->
-  <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js"></script>
+   <script type="module">
+    // ВНИМАНИЕ: в 2-й и 3-й строчке замените "https://gstatic.com" на полный путь как в 1-й строчке,
+    // поменяв только название файла в конце на firebase-auth.js и firebase-firestore.js
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+    import { getFirestore, collection, addDoc, deleteDoc, doc, updateDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
-  <script>
-    // ВСТАВЬТЕ СЮДА СВОИ КЛЮЧИ ИЗ FIREBASE
     const firebaseConfig = {
-        apiKey: "AIzaSyA2d8onlgiTmJFWvGCx08lp9IgnHaBfXVk",
-        authDomain: "iron-womaaaan.firebaseapp.com",
-        projectId: "iron-womaaaan",
-        storageBucket: "iron-womaaaan.firebasestorage.app",
-        messagingSenderId: "921620142548",
-        appId: "1:921620142548:web:e798e02d76927acda31e41"
-      };
+      apiKey: "AIzaSyA2d8onlgiTmJFWvGCx08lp9IgnHaBfXVk",
+      authDomain: "https://firebaseapp.com",
+      projectId: "iron-womaaaan",
+      storageBucket: "iron-womaaaan.firebasestorage.app",
+      messagingSenderId: "921620142548",
+      appId: "1:921620142548:web:e798e02d76927acda31e41"
+    };
 
-    firebase.initializeApp(firebaseConfig);
-    const auth = firebase.auth();
-    const db = firebase.firestore();
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
 
-    // Уникальный ID гостя в браузере (чтобы друг мог отменить только свою бронь)
     let guestId = localStorage.getItem('wishlist_guest_id');
     if (!guestId) {
       guestId = 'guest_' + Math.random().toString(36).substring(2) + Date.now();
@@ -149,46 +148,37 @@
     let isAdmin = false;
     let wishes = [];
 
-    auth.onAuthStateChanged(user => {
-      isAdmin = Boolean(user);
-      document.getElementById('loginPanel').style.display = 'none';
-      document.getElementById('addPanel').style.display = isAdmin ? 'flex' : 'none';
-      document.getElementById('adminControls').innerHTML = isAdmin
-        ? `<button class="btn-secondary" onclick="auth.signOut()">Выйти из режима владельца</button>`
-        : `<button class="btn-secondary" onclick="toggleLoginBox()">Я владелец</button>`;
-      render();
-    });
+    const loginPanel = document.getElementById('loginPanel');
+    const addPanel = document.getElementById('addPanel');
+    const adminControls = document.getElementById('adminControls');
+    const grid = document.getElementById('wishesGrid');
 
-    db.collection('wishes').orderBy('createdAt', 'desc').onSnapshot(snap => {
-      wishes = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      render();
-    });
+    window.toggleLoginBox = () => {
+      loginPanel.style.display = loginPanel.style.display === 'flex' ? 'none' : 'flex';
+    };
 
-    function toggleLoginBox() {
-      const box = document.getElementById('loginPanel');
-      box.style.display = box.style.display === 'flex' ? 'none' : 'flex';
-    }
-
-    async function loginAdmin() {
+    window.loginAdmin = async () => {
       const email = document.getElementById('adminEmail').value.trim();
       const pass = document.getElementById('adminPass').value;
       try {
-        await auth.signInWithEmailAndPassword(email, pass);
+        await signInWithEmailAndPassword(auth, email, pass);
       } catch (e) {
         alert('Неверный логин или пароль: ' + e.message);
       }
-    }
+    };
 
-    async function addWish() {
+    window.logoutAdmin = () => signOut(auth);
+
+    window.addWish = async () => {
       if (!isAdmin) return;
       const title = document.getElementById('wishTitle').value.trim();
       const desc = document.getElementById('wishDesc').value.trim();
       const link = document.getElementById('wishLink').value.trim();
-      const img = document.getElementById('wishImg').value.trim() || 'https://placehold.co';
+      const img = document.getElementById('wishImg').value.trim();
 
       if (!title) return alert('Введите название подарка');
 
-      await db.collection('wishes').add({
+      await addDoc(collection(db, 'wishes'), {
         title, desc, link, img,
         bookedBy: null,
         createdAt: Date.now()
@@ -198,34 +188,53 @@
       document.getElementById('wishDesc').value = '';
       document.getElementById('wishLink').value = '';
       document.getElementById('wishImg').value = '';
-    }
+    };
 
-    async function toggleBook(wishId, currentBookedBy) {
+    window.toggleBook = async (wishId, currentBookedBy) => {
       if (isAdmin) return;
+      const wishRef = doc(db, 'wishes', wishId);
       if (currentBookedBy === guestId) {
-        await db.collection('wishes').doc(wishId).update({ bookedBy: null });
+        await updateDoc(wishRef, { bookedBy: null });
       } else if (!currentBookedBy) {
-        await db.collection('wishes').doc(wishId).update({ bookedBy: guestId });
+        await updateDoc(wishRef, { bookedBy: guestId });
       }
-    }
+    };
 
-    async function deleteWish(id) {
+    window.deleteWish = async (id) => {
       if (confirm('Удалить этот подарок из списка?')) {
-        await db.collection('wishes').doc(id).delete();
+        await deleteDoc(doc(db, 'wishes', id));
       }
-    }
+    };
+
+    onAuthStateChanged(auth, user => {
+      isAdmin = Boolean(user);
+      loginPanel.style.display = 'none';
+      addPanel.style.display = isAdmin ? 'flex' : 'none';
+      adminControls.innerHTML = isAdmin
+        ? `<button class="btn-secondary" onclick="logoutAdmin()">Выйти из режима владельца</button>`
+        : `<button class="btn-secondary" onclick="toggleLoginBox()">Я владелец</button>`;
+      render();
+    });
+
+    const q = query(collection(db, 'wishes'), orderBy('createdAt', 'desc'));
+    onSnapshot(q, snap => {
+      wishes = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      render();
+    }, err => {
+      grid.innerHTML = `<p class="empty" style="color:#f28b82;">Ошибка базы данных: ${err.message}</p>`;
+    });
 
     function render() {
-      const grid = document.getElementById('wishesGrid');
       if (wishes.length === 0) {
         grid.innerHTML = '<p class="empty">В вишлисте пока пусто.</p>';
         return;
       }
 
+      const fallbackImg = "data:image/svg+xml,%3Csvg xmlns='http://w3.org' width='400' height='300'%3E%3Crect width='400' height='300' fill='%231c1824'/%3E%3Ctext x='50%25' y='50%25' fill='%238c8499' font-family='sans-serif' font-size='20' text-anchor='middle' dy='.3em'%3E%D0%9F%D0%BE%D0%B4%D0%B0%D1%80%D0%BE%D0%BA%3C/text%3E%3C/svg%3E";
+
       grid.innerHTML = wishes.map(w => {
         const isBookedByMe = !isAdmin && w.bookedBy === guestId;
         const isBookedByOther = !isAdmin && w.bookedBy && !isBookedByMe;
-        // Владелец не видит статус бронирования, чтобы не портить сюрприз
         const showAsBooked = !isAdmin && Boolean(w.bookedBy);
 
         let actionHtml = '';
@@ -234,8 +243,18 @@
         } else if (isBookedByMe) {
           actionHtml = `<button class="btn-cancel" onclick="toggleBook('${w.id}', '${w.bookedBy}')">Отменить бронь</button>`;
         } else if (isBookedByOther) {
-          actionHtml = `<button class="btn-booked" disabled>нет, не это</button>`;
+          actionHtml = `<button class="btn-booked" disabled>Уже кто-то дарит</button>`;
         } else {
-          actionHtml = `<button class="btn-book" onclick="toggleBook('${w.id}', '')">это!</button>`;
+          actionHtml = `<button class="btn-book" onclick="toggleBook('${w.id}', '')">Подарю это</button>`;
         }
 
+        const imgSrc = w.img ? w.img : fallbackImg;
+        const linkHtml = w.link ? `<a class="btn-link" href="${w.link}" target="_blank" rel="noopener">Где купить ↗</a>` : '';
+        const descHtml = w.desc ? `<div class="card-desc">${w.desc}</div>` : '';
+
+        return `<div class="card ${showAsBooked ? 'booked' : ''}"><img src="${imgSrc}" alt="${w.title}" onerror="this.src='${fallbackImg}'"><div class="card-body"><div class="card-title">${w.title}</div>${descHtml}<div class="card-actions">${actionHtml}${linkHtml}</div></div></div>`;
+      }).join('');
+    }
+  </script>
+</body>
+</html>
